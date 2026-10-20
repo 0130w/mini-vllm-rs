@@ -3,12 +3,14 @@ use std::{
     io::{Read, Result},
 };
 
-use cuda_core::CudaContext;
+use cuda_core::{CudaContext, DeviceBuffer};
+use cuda_device::kernel;
 
 #[derive(serde::Deserialize, Debug)]
 struct TensorInfo {
     dtype: String,
     shape: Vec<u64>,
+    #[serde(rename = "data_offsets")]
     offsets: [u64; 2],
 }
 
@@ -33,9 +35,19 @@ fn load_weights(weights: &mut Weights) -> Result<()> {
         object.remove("__metadata__");
     }
     let tensors: std::collections::HashMap<String, TensorInfo> = serde_json::from_value(header)?;
+    let data_size = tensors
+        .values()
+        .map(|tensor| tensor.offsets[1])
+        .max()
+        .unwrap_or(0);
+    let data_size = usize::try_from(data_size).map_err(|_| "header size exceed usize")?;
 
     let ctx = CudaContext::new(0)?;
     let stream = ctx.default_stream();
+    let tensors_data_cpu = vec![0u8; data_size];
+    let tensors_data_gpu = DeviceBuffer::from_host(&stream, &tensors_data_cpu)?;
+
+    let module = unsafe {};
 
     Ok(())
 }
