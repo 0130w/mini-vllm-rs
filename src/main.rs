@@ -42,12 +42,15 @@ fn load_weights(weights: &mut Weights) -> Result<()> {
         .map(|tensor| tensor.offsets[1])
         .max()
         .unwrap_or(0);
-    let data_size = usize::try_from(data_size).map_err(|_| "header size exceed usize")?;
+    let data_size = usize::try_from(data_size)
+        .map_err(|_| std::io::Error::other("header size exceed usize"))?;
 
-    let ctx = CudaContext::new(0)?;
+    let ctx =
+        CudaContext::new(0).map_err(|_| std::io::Error::other("unable to create cuda context"))?;
     let stream = ctx.default_stream();
     let tensors_data_cpu = vec![0u8; data_size];
-    let tensors_data_gpu = DeviceBuffer::from_host(&stream, &tensors_data_cpu)?;
+    let tensors_data_gpu = DeviceBuffer::from_host(&stream, &tensors_data_cpu)
+        .map_err(|_| std::io::Error::other("unable to push data to stream"))?;
 
     let module = unsafe {};
 
