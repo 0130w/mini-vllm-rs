@@ -6,6 +6,8 @@ use std::{
 use cuda_core::{CudaContext, DeviceBuffer};
 use cuda_device::kernel;
 
+use mini_vllm::constants::MAX_SEQ_LEN;
+
 #[derive(serde::Deserialize, Debug)]
 struct TensorInfo {
     dtype: String,
