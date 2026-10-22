@@ -1,23 +1,12 @@
-use std::{
-    fs::File,
-    io::{Read, Result},
-};
-
-#[cfg(feature = "cuda")]
-use cuda_core::{CudaContext, DeviceBuffer};
-use cuda_device::kernel;
-
 use mini_vllm::constants::MAX_SEQ_LEN;
-
-#[derive(serde::Deserialize, Debug)]
-struct TensorInfo {
-    dtype: String,
-    shape: Vec<u64>,
-    #[serde(rename = "data_offsets")]
-    offsets: [u64; 2],
-}
+use mini_vllm::weights::{Weights, load_weights};
 
 fn main() {
     let mut weights = Weights {};
+    #[cfg(feature = "cuda")]
+    {
+        use cuda_core::{CudaContext, DeviceBuffer};
+        use cuda_device::kernel;
+    }
     load_weights(&mut weights);
 }
