@@ -3,8 +3,9 @@ use std::sync::Arc;
 use cuda_core::CudaContext;
 
 use crate::{
-    model::{Model, Tensor},
-    models::qwen3_5::kernels::embeddings::embedding_forward,
+    model::Model,
+    models::qwen3_5::kernels::embeddings::{embedding_forward, embedding_proj_to_vocab},
+    tensor::Tensor,
 };
 
 struct Embedding {
@@ -26,17 +27,13 @@ impl Embedding {
 
     /// [seq_len] token IDs -> [seq_len, hidden_size].
     pub fn forward(&self, token_ids: &[u32], ctx: &Arc<CudaContext>) -> Tensor {
-        let shape = self.weight.shape();
-        assert_eq!(shape.len(), 2, "embedding weight must be 2D");
-        let hidden_size = shape[1];
-        let output_buffer =
-            embedding_forward(ctx, token_ids, self.weight.as_bf16_bits(), hidden_size);
-        Tensor::from_bf16_bits(output_buffer, vec![token_ids.len(), hidden_size])
+        embedding_forward(ctx, token_ids, &self.weight)
     }
 
     /// Project hidden states to logits using the same embedding weight.
-    fn project_to_vocab(&self, _hidden: &Tensor) -> Tensor {
-        unimplemented!("output projection with shared embedding weight")
+    /// [seq_len, hidden_size] hidden -> [seq_len, vocab_size].
+    fn project_to_vocab(&self, hidden: &Tensor, ctx: &Arc<CudaContext>) -> Tensor {
+        embedding_proj_to_vocab(ctx, hidden, &self.weight)
     }
 }
 
@@ -176,7 +173,9 @@ impl Qwen3_5 {
     /// [seq_len, hidden_size] -> [seq_len, vocab_size].
     /// The checkpoint ties the output weight to the embedding table.
     fn lm_head(&self, hidden: &Tensor) -> Tensor {
-        self.language_model.embed_tokens.project_to_vocab(hidden)
+        self.language_model
+            .embed_tokens
+            .project_to_vocab(hidden, &self.ctx)
     }
 }
 
