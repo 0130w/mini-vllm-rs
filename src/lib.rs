@@ -1,6 +1,7 @@
 pub mod constants;
 pub mod model;
 pub mod models;
+pub mod tensor;
 pub mod weights;
 
 pub(crate) mod file_loader;

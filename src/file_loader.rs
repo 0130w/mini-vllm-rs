@@ -8,15 +8,7 @@ use std::{
 
 use cuda_core::{CudaContext, DeviceBuffer};
 
-use crate::model::Tensor;
-
-#[derive(serde::Deserialize, Debug)]
-pub(crate) struct TensorInfo {
-    pub(crate) dtype: String,
-    pub(crate) shape: Vec<u64>,
-    #[serde(rename = "data_offsets")]
-    pub(crate) offsets: [u64; 2], // [start, end), not includes end pos
-}
+use crate::tensor::{Tensor, TensorInfo};
 
 pub(crate) struct SafetensorsLoader {
     file: File,
