@@ -4,7 +4,10 @@ use cuda_core::CudaContext;
 
 use crate::{
     model::Model,
-    models::qwen3_5::kernels::embeddings::{embedding_forward, embedding_proj_to_vocab},
+    models::qwen3_5::kernels::{
+        embeddings::{embedding_forward, embedding_proj_to_vocab},
+        rmsnorm::rmsnorm_forward,
+    },
     tensor::Tensor,
 };
 
@@ -111,11 +114,14 @@ impl Qwen3_5DecoderLayer {
     }
 }
 
-struct RMSNorm {}
+struct RMSNorm {
+    eps: f32,
+    weight: Tensor,
+}
 
 impl RMSNorm {
-    fn forward(&self, _input: &Tensor) -> Tensor {
-        unimplemented!("Qwen3.5 RMSNorm with 1 + weight scaling")
+    fn forward(&self, input: &Tensor) -> Tensor {
+        rmsnorm_forward(ctx, input, &self.weight, self.eps)
     }
 }
 
